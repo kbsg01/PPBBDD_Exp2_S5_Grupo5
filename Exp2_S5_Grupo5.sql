@@ -12,8 +12,7 @@ alter session set nls_date_format = 'DD/MM/YYYY';
 ------------------------------------------------------------ */
 VARIABLE b_fecha_proceso VARCHAR2(10);
 --EXEC :b_fecha_proceso := TO_CHAR(SYSDATE, 'DD/MM/YYYY');
--- Para forzar el año.Ejemplo 2021:
-EXEC :b_fecha_proceso := TO_CHAR(TO_DATE('01/01/2026', 'DD/MM/YYYY'), 'DD/MM/YYYY');
+EXEC :b_fecha_proceso := TO_CHAR(SYSDATE, 'DD/MM/YYYY');
 
 declare
 /* VARRAY tipos */
@@ -39,7 +38,7 @@ declare
    v_nombre_tipo     varchar2(50);
 
 /* ============================================================
-   Cursores explícitos (requisito)
+   Cursores explícitos
    ============================================================ */
 /* ============================================================
    Cursor 1: DETALLE (sin parámetros)
@@ -186,7 +185,7 @@ begin
    ) loop
       v_mes_anno := m.mes_anno;
 
-    /* recorremos tipos en orden del VARRAY (102 luego 103) */
+    /* recorremos tipos en orden del VARRAY (102-103) */
       for i in 1..v_codigos.count loop
          v_suma_monto := 0;
          v_suma_aporte := 0;
@@ -236,7 +235,7 @@ begin
 
 /* ============================================================
    6) Confirmación de transacciones (COMMIT) solo si terminó OK
-   - Se compara contador OK vs total registros (requisito)
+   - Se compara contador OK vs total registros
 ============================================================ */
    if v_contador_ok = v_total_registros then
       commit;
@@ -273,50 +272,50 @@ end;
    Consultas de validación
 =======================================================*/
 -- consulta detalles con con lógica de cálculo (sin usar detalle_aporte_sbif)
-select c.numrun,
-      c.dvrun,
-      tc.nro_tarjeta,
-      tt.nro_transaccion,
-      tt.fecha_transaccion,
-      tt.cod_tptran_tarjeta as cod_tipo,
-      tt.monto_total_transaccion as monto_total,
-      round(tt.monto_total_transaccion * (select porc_aporte_sbif
-               from tramo_aporte_sbif
-               where tt.monto_total_transaccion between tramo_inf_av_sav and tramo_sup_av_sav) / 100) as aporte_calculado
-from transaccion_tarjeta_cliente tt
-join tarjeta_cliente tc
-on tc.nro_tarjeta = tt.nro_tarjeta
-join cliente c
-on c.numrun = tc.numrun
-where extract(year from tt.fecha_transaccion) = 2025
-   and tt.cod_tptran_tarjeta in ( 102, 103 )
-order by tt.fecha_transaccion asc,
-         c.numrun asc;  
+-- select c.numrun,
+--       c.dvrun,
+--       tc.nro_tarjeta,
+--       tt.nro_transaccion,
+--       tt.fecha_transaccion,
+--       tt.cod_tptran_tarjeta as cod_tipo,
+--       tt.monto_total_transaccion as monto_total,
+--       round(tt.monto_total_transaccion * (select porc_aporte_sbif
+--                from tramo_aporte_sbif
+--                where tt.monto_total_transaccion between tramo_inf_av_sav and tramo_sup_av_sav) / 100) as aporte_calculado
+-- from transaccion_tarjeta_cliente tt
+-- join tarjeta_cliente tc
+-- on tc.nro_tarjeta = tt.nro_tarjeta
+-- join cliente c
+-- on c.numrun = tc.numrun
+-- where extract(year from tt.fecha_transaccion) = 2025
+--    and tt.cod_tptran_tarjeta in ( 102, 103 )
+-- order by tt.fecha_transaccion asc,
+--          c.numrun asc;  
 
 -- Consulta detalle insertado
 select *
    from detalle_aporte_sbif;
 
 -- consulta resumen con lógica de cálculo (sin usar resumen_aporte_sbif)
-select to_char(
-         tt.fecha_transaccion,
-         'MMYYYY'
-      ) as mes_anno,
-      tt.cod_tptran_tarjeta,
-      sum(tt.monto_total_transaccion) as suma_monto,
-      sum(round(tt.monto_total_transaccion *
-               (select porc_aporte_sbif
-               from tramo_aporte_sbif
-               where tt.monto_total_transaccion between tramo_inf_av_sav and tramo_sup_av_sav) / 100)) as suma_aporte
-from transaccion_tarjeta_cliente tt
-where extract(year from tt.fecha_transaccion) = 2025
-   and tt.cod_tptran_tarjeta in ( 102, 103 )
-group by to_char(
-         tt.fecha_transaccion,
-         'MMYYYY'      ),
-      tt.cod_tptran_tarjeta
-order by min(tt.fecha_transaccion) asc,
-         tt.cod_tptran_tarjeta asc;
+-- select to_char(
+--          tt.fecha_transaccion,
+--          'MMYYYY'
+--       ) as mes_anno,
+--       tt.cod_tptran_tarjeta,
+--       sum(tt.monto_total_transaccion) as suma_monto,
+--       sum(round(tt.monto_total_transaccion *
+--                (select porc_aporte_sbif
+--                from tramo_aporte_sbif
+--                where tt.monto_total_transaccion between tramo_inf_av_sav and tramo_sup_av_sav) / 100)) as suma_aporte
+-- from transaccion_tarjeta_cliente tt
+-- where extract(year from tt.fecha_transaccion) = 2025
+--    and tt.cod_tptran_tarjeta in ( 102, 103 )
+-- group by to_char(
+--          tt.fecha_transaccion,
+--          'MMYYYY'      ),
+--       tt.cod_tptran_tarjeta
+-- order by min(tt.fecha_transaccion) asc,
+--          tt.cod_tptran_tarjeta asc;
 
 -- Consulta resumen insertado
 select *
